@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "colyseus": "^0.16.0"
+    "colyseus": "^0.16.0",
+    "@colyseus/ws-transport": "^0.16.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
