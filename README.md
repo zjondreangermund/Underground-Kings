@@ -60,4 +60,8 @@ Docs/
 
 ## Status
 
-Repository foundation initialized. Milestone 01 implementation is in progress.
+- Milestone 01 source foundation committed.
+- Warehouse Arena 01 editor blockout builder added on `feature/warehouse-arena-01`.
+- REIGN and IRON JAW source asset import instructions documented.
+
+The warehouse scene is generated from the Unity Editor menu; it has not yet been opened or validated in a local Unity Editor.
