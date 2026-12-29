@@ -55,7 +55,9 @@ export class MatchRoom extends Room {
       const now = Date.now();
       if (now - attacker.lastActionAt < ATTACK_COOLDOWN_MS) return;
 
-      // This scaffold uses normalized input coordinates only; replace with server-owned world simulation before public competitive matches.
+      // IMPORTANT: positions in this scaffold are client movement inputs, not validated world coordinates.
+      // This proximity check is a prototype placeholder only. Do not expose this server to public ranked play
+      // until movement is simulated or validated server-side and combat range uses server-owned positions.
       const distance = Math.hypot(attacker.x - target.x, attacker.z - target.z);
       if (distance > MAX_ATTACK_RANGE) return;
 
