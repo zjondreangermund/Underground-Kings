@@ -1,9 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Cinematic close-range 1v1 camera. Frames both fighters, orbits around the
-/// action and adjusts distance to keep both combatants visible.
-/// Assign fighter transforms in the Inspector, or name them REIGN and IRON_JAW.
+/// Stable arena-relative 1v1 camera. Uses a world-space three-quarter angle
+/// so imported stage orientation and fighter facing cannot swing the camera
+/// behind a wall. Frames both fighters when available and one fighter for solo tests.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
@@ -14,90 +14,69 @@ public sealed class UndergroundKingsCombatCamera : MonoBehaviour
     public Transform fighterB;
     public Vector3 focusOffset = new Vector3(0f, 1.15f, 0f);
 
-    [Header("Cinematic framing")]
-    [Range(2f, 12f)] public float distance = 7.2f;
-    [Range(35f, 75f)] public float fieldOfView = 48f;
-    [Range(1f, 8f)] public float height = 2.7f;
-    [Range(0.1f, 12f)] public float followSmoothness = 5.5f;
-    [Range(0.1f, 12f)] public float rotationSmoothness = 4.5f;
-    [Range(0f, 1f)] public float sideAngle = 0.72f;
+    [Header("Camera framing")]
+    [Range(4f, 14f)] public float distance = 9f;
+    [Range(35f, 75f)] public float fieldOfView = 52f;
+    [Range(1.5f, 6f)] public float height = 3.2f;
+    [Range(0.1f, 12f)] public float followSmoothness = 7f;
+    [Range(0.1f, 12f)] public float rotationSmoothness = 8f;
+    [Tooltip("Fixed direction from the combatants toward the camera, in world space.")]
+    public Vector3 cameraSideDirection = new Vector3(0.38f, 0f, -1f);
 
-    [Header("Orbit controls")]
-    public bool allowMouseOrbit = true;
-    public bool allowKeyboardOrbit = true;
-    public float orbitSpeed = 100f;
+    [Header("Test controls")]
+    public bool allowOrbit = true;
+    public float orbitSpeed = 90f;
     public float zoomSpeed = 2f;
-    public float minDistance = 4.5f;
-    public float maxDistance = 10f;
+    public float minDistance = 5f;
+    public float maxDistance = 14f;
 
-    private float orbitYaw;
-    private float desiredDistance;
+    private float yaw;
+    private float targetDistance;
     private Vector3 smoothPosition;
     private bool initialized;
 
-    private void Start()
+    private void OnEnable()
     {
-        desiredDistance = distance;
-        orbitYaw = 0f;
-        ResolveTargets();
+        targetDistance = distance;
         var cam = GetComponent<Camera>();
         cam.fieldOfView = fieldOfView;
         cam.nearClipPlane = 0.08f;
-        cam.farClipPlane = 100f;
+        cam.farClipPlane = 250f;
     }
 
     private void LateUpdate()
     {
         ResolveTargets();
-        Transform singleTarget = fighterB != null ? fighterB : fighterA;
-        if (singleTarget == null) return;
+        Transform primary = fighterB != null ? fighterB : fighterA;
+        if (primary == null) return;
 
-        float orbitInput = 0f;
-        if (allowMouseOrbit && Input.GetMouseButton(1))
-            orbitInput += Input.GetAxis("Mouse X");
-        if (allowKeyboardOrbit)
+        if (allowOrbit && Input.GetMouseButton(1))
+            yaw += Input.GetAxis("Mouse X") * orbitSpeed * Time.deltaTime;
+        if (allowOrbit)
         {
-            if (Input.GetKey(KeyCode.Q)) orbitInput -= 1f;
-            if (Input.GetKey(KeyCode.E)) orbitInput += 1f;
-        }
-        orbitYaw += orbitInput * orbitSpeed * Time.deltaTime;
-
-        if (allowMouseOrbit)
-        {
-            float scroll = Input.mouseScrollDelta.y;
-            desiredDistance = Mathf.Clamp(desiredDistance - scroll * zoomSpeed, minDistance, maxDistance);
+            if (Input.GetKey(KeyCode.Q)) yaw -= orbitSpeed * Time.deltaTime;
+            if (Input.GetKey(KeyCode.E)) yaw += orbitSpeed * Time.deltaTime;
+            targetDistance = Mathf.Clamp(targetDistance - Input.mouseScrollDelta.y * zoomSpeed, minDistance, maxDistance);
         }
 
-        Vector3 midpoint;
-        Vector3 separation;
-        float framingDistance = desiredDistance;
+        Vector3 midpoint = primary.position + focusOffset;
+        float pairDistance = 0f;
         if (fighterA != null && fighterB != null)
         {
             Vector3 a = fighterA.position + focusOffset;
             Vector3 b = fighterB.position + focusOffset;
             midpoint = (a + b) * 0.5f;
-            separation = b - a;
-            float spacing = new Vector2(separation.x, separation.z).magnitude;
-            framingDistance = Mathf.Clamp(desiredDistance + Mathf.Max(0f, spacing - 2.5f) * 0.48f, minDistance, maxDistance + 2f);
-        }
-        else
-        {
-            midpoint = singleTarget.position + focusOffset;
-            separation = singleTarget.forward;
+            pairDistance = Vector3.Distance(a, b);
         }
 
-        // Three-quarter angle keeps both fighters readable instead of looking down a straight line.
-        Vector3 across = separation.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, separation.normalized) : Vector3.right;
-        if (across.sqrMagnitude < 0.01f) across = Vector3.right;
-        across.Normalize();
-        Quaternion orbit = Quaternion.AngleAxis(orbitYaw, Vector3.up);
-        Vector3 orbitDirection = fighterA != null && fighterB != null
-            ? orbit * (across * sideAngle - separation.normalized * (1f - sideAngle) * 0.35f)
-            : orbit * (-singleTarget.forward * 0.82f + across * 0.57f);
-        orbitDirection.y = 0f;
-        orbitDirection.Normalize();
+        float framedDistance = Mathf.Clamp(targetDistance + Mathf.Max(0f, pairDistance - 2.5f) * 0.65f, minDistance, maxDistance + 2f);
+        Vector3 flatDirection = cameraSideDirection;
+        flatDirection.y = 0f;
+        if (flatDirection.sqrMagnitude < 0.01f) flatDirection = new Vector3(0.35f, 0f, -1f);
+        flatDirection.Normalize();
+        flatDirection = Quaternion.AngleAxis(yaw, Vector3.up) * flatDirection;
 
-        Vector3 desiredPosition = midpoint - orbitDirection * framingDistance + Vector3.up * height;
+        Vector3 desiredPosition = midpoint + flatDirection * framedDistance + Vector3.up * height;
         if (!initialized)
         {
             smoothPosition = desiredPosition;
@@ -106,7 +85,7 @@ public sealed class UndergroundKingsCombatCamera : MonoBehaviour
         smoothPosition = Vector3.Lerp(smoothPosition, desiredPosition, 1f - Mathf.Exp(-followSmoothness * Time.deltaTime));
         transform.position = smoothPosition;
 
-        Vector3 lookPoint = midpoint + Vector3.up * 0.12f;
+        Vector3 lookPoint = midpoint + Vector3.up * 0.1f;
         Quaternion desiredRotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
         transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, 1f - Mathf.Exp(-rotationSmoothness * Time.deltaTime));
     }
