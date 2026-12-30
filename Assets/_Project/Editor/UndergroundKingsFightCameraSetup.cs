@@ -36,21 +36,25 @@ public static class UndergroundKingsFightCameraSetup
         if (combatCamera == null) combatCamera = cameraObject.AddComponent<UndergroundKingsCombatCamera>();
         combatCamera.fighterA = null;
         combatCamera.fighterB = fighter.transform;
-        combatCamera.distance = 5.8f;
-        combatCamera.height = 2.35f;
+        combatCamera.distance = 5.2f;
+        combatCamera.height = 2.15f;
+        combatCamera.focusOffset = new Vector3(0f, 1.25f, 0f);
         combatCamera.fieldOfView = 48f;
         combatCamera.allowMouseOrbit = true;
         combatCamera.allowKeyboardOrbit = true;
 
-        Vector3 focus = fighter.transform.position + new Vector3(0f, 1.15f, 0f);
-        cameraObject.transform.position = focus - fighter.transform.forward * 5.8f + Vector3.up * 2.35f;
+        UndergroundKingsFighterTestControls controls = fighter.GetComponent<UndergroundKingsFighterTestControls>();
+        if (controls == null) controls = fighter.AddComponent<UndergroundKingsFighterTestControls>();
+
+        Vector3 focus = fighter.transform.position + new Vector3(0f, 1.25f, 0f);
+        cameraObject.transform.position = focus - fighter.transform.forward * 5.2f + Vector3.up * 2.15f;
         cameraObject.transform.rotation = Quaternion.LookRotation(focus - cameraObject.transform.position, Vector3.up);
 
         EditorSceneManager.MarkSceneDirty(fighter.scene);
         EditorSceneManager.MarkSceneDirty(cameraObject.scene);
         EditorSceneManager.SaveOpenScenes();
         Selection.activeGameObject = cameraObject;
-        Debug.Log("UNDERGROUND KINGS: Fighter test camera created. Hold right mouse and drag to orbit; scroll to zoom; Q/E also orbit.");
+        Debug.Log("UNDERGROUND KINGS: Fighter camera and animation controls ready. WASD move, Shift run, J/K/L/I punches, U elbow, O kick, B block, H hit reaction, Space dodge, R idle.");
     }
 }
 #endif
