@@ -52,15 +52,20 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
     private void Update()
     {
         if (animator == null) return;
+        bool actionJustFinished = false;
         if (actionPlaying)
         {
             actionSafetyTimeout -= Time.deltaTime;
             var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
-            if (stateInfo.IsName(activeActionState) && !stateInfo.loop && stateInfo.normalizedTime >= 0.98f)
+            if ((stateInfo.IsName(activeActionState) && !stateInfo.loop && stateInfo.normalizedTime >= 0.98f) ||
+                actionSafetyTimeout <= 0f)
+            {
                 actionPlaying = false;
-            else if (actionSafetyTimeout <= 0f)
-                actionPlaying = false;
+                actionJustFinished = true;
+            }
         }
+        if (actionJustFinished)
+            Play(idleState, true);
 
         if (Input.GetKeyDown(KeyCode.Tab)) showHelp = !showHelp;
         if (Input.GetKeyDown(KeyCode.R))
@@ -87,12 +92,13 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, turnSpeed * Time.deltaTime);
                 Play(Input.GetKey(KeyCode.LeftShift) ? runState : walkState);
             }
-            else if (currentState == walkState || currentState == runState || currentState == blockState)
+            else if (currentState != idleState)
             {
                 Play(idleState);
             }
         }
 
+        if (actionPlaying) return;
         if (Input.GetKeyDown(KeyCode.J)) Attack(jabState);
         else if (Input.GetKeyDown(KeyCode.K)) Attack(hookState);
         else if (Input.GetKeyDown(KeyCode.L)) Attack(uppercutState);
