@@ -60,7 +60,6 @@ internal static class UndergroundKingsArenaBootstrap
         camera.fieldOfView = 48f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 150f;
-        cameraObject.AddComponent<AudioListener>();
 
         scene.name = "Underground_Kings_Test_Arena";
         EditorSceneManager.SaveScene(scene, ScenePath);
