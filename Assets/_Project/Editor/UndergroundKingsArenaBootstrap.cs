@@ -28,6 +28,9 @@ internal static class UndergroundKingsArenaBootstrap
             Scene existing = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             GameObject builderObject = GameObject.Find("TestArenaBuilder");
             if (builderObject == null) builderObject = new GameObject("TestArenaBuilder");
+            var arenaBuilder = builderObject.GetComponent<UndergroundKingsTestArena>();
+            if (arenaBuilder == null) arenaBuilder = builderObject.AddComponent<UndergroundKingsTestArena>();
+            arenaBuilder.BuildArena();
             if (builderObject.GetComponent<UndergroundKingsUI>() == null)
                 builderObject.AddComponent<UndergroundKingsUI>();
             GameObject cameraObject = GameObject.Find("Arena Camera");
