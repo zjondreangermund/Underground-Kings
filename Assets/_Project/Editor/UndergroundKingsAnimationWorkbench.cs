@@ -149,20 +149,39 @@ public static class UndergroundKingsAnimationWorkbench
 
     private static AnimationClip FindBest(List<AnimationClip> clips, string[] terms)
     {
-        AnimationClip best=null; int bestScore=0;
+        // Prefer the most descriptive combat-specific phrase. The previous scoring
+        // allowed a generic exact "Idle" clip to beat a better "Combat Idle" match,
+        // which made the new controller look like it was still using old animations.
+        AnimationClip best = null;
+        int bestScore = 0;
         foreach (var clip in clips)
         {
-            string name=Normalize(clip.name); int score=0;
-            foreach (string term in terms)
+            string name = Normalize(clip.name);
+            int score = 0;
+            for (int i = 0; i < terms.Length; i++)
             {
-                string t=Normalize(term);
-                if (name==t) score=Mathf.Max(score,100+ t.Length);
-                else if (name.Contains(t)) score=Mathf.Max(score,50+t.Length);
-                else if (t.Contains(name) && name.Length>3) score=Mathf.Max(score,20+name.Length);
+                string term = Normalize(terms[i]);
+                int specificity = term.Length * 10;
+                int priority = (terms.Length - i) * 3;
+                int candidate = 0;
+
+                if (name == term) candidate = 1000 + specificity + priority;
+                else if (name.Contains(term)) candidate = 500 + specificity + priority;
+                else if (term.Contains(name) && name.Length >= 5)
+                    candidate = 200 + name.Length * 10 + priority;
+
+                if (candidate > score) score = candidate;
             }
-            if (score>bestScore) { best=clip; bestScore=score; }
+
+            // Reject very broad, weak partial matches (for example "Idle" matching
+            // a clip with an unrelated compound name).
+            if (score > bestScore)
+            {
+                best = clip;
+                bestScore = score;
+            }
         }
-        return bestScore>=20?best:null;
+        return bestScore >= 250 ? best : null;
     }
 
     private static string Normalize(string s)
