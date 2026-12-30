@@ -110,17 +110,7 @@ internal static class UndergroundKingsIronJawSetup
         AddTriggerTransition(machine, idle, states, "Block1", "Block");
         AddTriggerTransition(machine, idle, states, "Stand_Dodge_1", "Dodge");
 
-        foreach (var pair in states)
-        {
-            if (pair.Value == idle) continue;
-            if (pair.Key.StartsWith("Running", StringComparison.OrdinalIgnoreCase) ||
-                pair.Key.StartsWith("Walking", StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            AnimatorStateTransition back = pair.Value.Add exitTransition();
-        }
-
-        AssetDatabase.SaveAssets();
+AssetDatabase.SaveAssets();
         EditorGUIUtility.PingObject(controller);
         Selection.activeObject = controller;
         EditorUtility.DisplayDialog("IRON JAW Animator created",
