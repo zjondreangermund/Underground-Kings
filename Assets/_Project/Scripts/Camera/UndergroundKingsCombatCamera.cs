@@ -49,7 +49,8 @@ public sealed class UndergroundKingsCombatCamera : MonoBehaviour
     private void LateUpdate()
     {
         ResolveTargets();
-        if (fighterA == null || fighterB == null) return;
+        Transform singleTarget = fighterB != null ? fighterB : fighterA;
+        if (singleTarget == null) return;
 
         float orbitInput = 0f;
         if (allowMouseOrbit && Input.GetMouseButton(1))
@@ -67,19 +68,32 @@ public sealed class UndergroundKingsCombatCamera : MonoBehaviour
             desiredDistance = Mathf.Clamp(desiredDistance - scroll * zoomSpeed, minDistance, maxDistance);
         }
 
-        Vector3 a = fighterA.position + focusOffset;
-        Vector3 b = fighterB.position + focusOffset;
-        Vector3 midpoint = (a + b) * 0.5f;
-        Vector3 separation = b - a;
-        float spacing = new Vector2(separation.x, separation.z).magnitude;
-        float framingDistance = Mathf.Clamp(desiredDistance + Mathf.Max(0f, spacing - 2.5f) * 0.48f, minDistance, maxDistance + 2f);
+        Vector3 midpoint;
+        Vector3 separation;
+        float framingDistance = desiredDistance;
+        if (fighterA != null && fighterB != null)
+        {
+            Vector3 a = fighterA.position + focusOffset;
+            Vector3 b = fighterB.position + focusOffset;
+            midpoint = (a + b) * 0.5f;
+            separation = b - a;
+            float spacing = new Vector2(separation.x, separation.z).magnitude;
+            framingDistance = Mathf.Clamp(desiredDistance + Mathf.Max(0f, spacing - 2.5f) * 0.48f, minDistance, maxDistance + 2f);
+        }
+        else
+        {
+            midpoint = singleTarget.position + focusOffset;
+            separation = singleTarget.forward;
+        }
 
         // Three-quarter angle keeps both fighters readable instead of looking down a straight line.
         Vector3 across = separation.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, separation.normalized) : Vector3.right;
         if (across.sqrMagnitude < 0.01f) across = Vector3.right;
         across.Normalize();
         Quaternion orbit = Quaternion.AngleAxis(orbitYaw, Vector3.up);
-        Vector3 orbitDirection = orbit * (across * sideAngle - separation.normalized * (1f - sideAngle) * 0.35f);
+        Vector3 orbitDirection = fighterA != null && fighterB != null
+            ? orbit * (across * sideAngle - separation.normalized * (1f - sideAngle) * 0.35f)
+            : orbit * (-singleTarget.forward * 0.82f + across * 0.57f);
         orbitDirection.y = 0f;
         orbitDirection.Normalize();
 
@@ -107,7 +121,8 @@ public sealed class UndergroundKingsCombatCamera : MonoBehaviour
         }
         if (fighterB == null)
         {
-            GameObject go = GameObject.Find("IRON_JAW");
+            GameObject go = GameObject.Find("IRON JAW");
+            if (go == null) go = GameObject.Find("IRON_JAW");
             if (go == null) go = GameObject.Find("IRON_JAW_Spawn");
             if (go != null) fighterB = go.transform;
         }
