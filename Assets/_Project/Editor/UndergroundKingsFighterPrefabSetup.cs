@@ -130,8 +130,26 @@ internal static class UndergroundKingsFighterPrefabSetup
             return;
         }
 
-        // Set an absolute scale so running this command repeatedly never compounds the size.
-        stage.transform.localScale = Vector3.one * 4f;
+        // Meshy exported this stage at a very small source scale. Target an approximately
+        // 8 metre longest deck dimension from its current measured renderer bounds.
+        Renderer[] beforeScale = stage.GetComponentsInChildren<Renderer>(true);
+        if (beforeScale.Length == 0)
+        {
+            EditorUtility.DisplayDialog("IRON JAW", "The Meshy stage has no visible renderers.", "OK");
+            return;
+        }
+
+        Bounds currentBounds = beforeScale[0].bounds;
+        for (int i = 1; i < beforeScale.Length; i++) currentBounds.Encapsulate(beforeScale[i].bounds);
+        float currentFootprint = Mathf.Max(currentBounds.size.x, currentBounds.size.z);
+        if (currentFootprint < 0.001f)
+        {
+            EditorUtility.DisplayDialog("IRON JAW", "The Meshy stage mesh has an invalid or empty footprint.", "OK");
+            return;
+        }
+
+        float scaleMultiplier = 8f / currentFootprint;
+        stage.transform.localScale = stage.transform.localScale * scaleMultiplier;
         Physics.SyncTransforms();
 
         Renderer[] renderers = stage.GetComponentsInChildren<Renderer>(true);
@@ -171,7 +189,7 @@ internal static class UndergroundKingsFighterPrefabSetup
         Selection.activeGameObject = fighter;
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
-        Debug.Log("UNDERGROUND KINGS: Meshy stage scaled to 4x; IRON JAW placed on the left side of the fighting deck at " + floorPosition + ". Stage bounds: " + bounds.size + ".");
+        Debug.Log("UNDERGROUND KINGS: Meshy stage deck targeted to an 8m longest footprint; IRON JAW placed on the left side at " + floorPosition + ". Stage bounds: " + bounds.size + ".");
     }
 
     private static string FindModel(string folder, string token)
