@@ -227,7 +227,6 @@ public sealed class UndergroundKingsUI : MonoBehaviour
         SetRect(textGo.GetComponent<RectTransform>(),Vector2.zero,Vector2.one);
         var text=textGo.GetComponent<Text>(); text.font=font; text.text=label; text.fontSize=22;
         text.fontStyle=FontStyle.Bold; text.color=paper; text.alignment=TextAnchor.MiddleLeft;
-        text.margin=new RectOffset(22,12,0,0);
         return button;
     }
 
