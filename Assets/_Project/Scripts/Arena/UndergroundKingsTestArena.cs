@@ -106,7 +106,7 @@ public sealed class UndergroundKingsTestArena : MonoBehaviour
     }
 
 
-    private static void CreateWarehouseDressing(Transform root, Material wallMat, Material accentMat)
+    private void CreateWarehouseDressing(Transform root, Material wallMat, Material accentMat)
     {
         Material steel = MakeMaterial("MAT_Industrial_Steel", new Color(.10f,.12f,.14f));
         Material pipeMat = MakeMaterial("MAT_Old_Pipes", new Color(.20f,.23f,.24f));
