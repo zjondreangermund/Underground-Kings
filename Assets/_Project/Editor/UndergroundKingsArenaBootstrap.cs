@@ -25,7 +25,15 @@ internal static class UndergroundKingsArenaBootstrap
     {
         if (File.Exists(ScenePath))
         {
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Scene existing = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            GameObject builderObject = GameObject.Find("TestArenaBuilder");
+            if (builderObject == null) builderObject = new GameObject("TestArenaBuilder");
+            if (builderObject.GetComponent<UndergroundKingsUI>() == null)
+                builderObject.AddComponent<UndergroundKingsUI>();
+            EditorSceneManager.MarkSceneDirty(existing);
+            EditorSceneManager.SaveScene(existing);
+            Selection.activeGameObject = builderObject;
+            Debug.Log("UNDERGROUND KINGS: Front-end UI connected to the test scene.");
             return;
         }
         CreateSceneIfMissing();
@@ -42,6 +50,7 @@ internal static class UndergroundKingsArenaBootstrap
         var arena = new GameObject("TestArenaBuilder");
         var builder = arena.AddComponent<UndergroundKingsTestArena>();
         builder.BuildArena();
+        arena.AddComponent<UndergroundKingsUI>();
 
         var cameraObject = new GameObject("Arena Camera");
         cameraObject.tag = "MainCamera";
