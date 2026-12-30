@@ -18,7 +18,7 @@ public sealed class UndergroundKingsTestArena : MonoBehaviour
     public Color floorColor = new Color(0.12f, 0.13f, 0.14f);
     public Color boundaryColor = new Color(0.72f, 0.12f, 0.08f);
     public Color wallColor = new Color(0.20f, 0.21f, 0.22f);
-    public bool createPerimeterWalls = true;
+    public bool createPerimeterWalls = false;
     public bool createLighting = true;
 
     [Header("Spawn points")]
@@ -79,7 +79,7 @@ public sealed class UndergroundKingsTestArena : MonoBehaviour
         CreateSpawn(root, "REIGN_Spawn", reignSpawn, Quaternion.Euler(0f, 90f, 0f), new Color(0.1f, 0.55f, 1f));
         CreateSpawn(root, "IRON_JAW_Spawn", ironJawSpawn, Quaternion.Euler(0f, -90f, 0f), new Color(1f, 0.25f, 0.12f));
 
-        CreateWarehouseDressing(root, wallMat, boundaryMat);
+        // The imported warehouse stage supplies its own trusses, rails and signage.\n        // Avoid generating a second set of beams/walls that can obstruct the fight camera.
 
         if (createLighting)
         {
