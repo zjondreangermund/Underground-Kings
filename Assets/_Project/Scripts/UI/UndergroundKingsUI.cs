@@ -37,7 +37,7 @@ public sealed class UndergroundKingsUI : MonoBehaviour
 
     private void BuildInterface()
     {
-        font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         var canvasGo = new GameObject("UNDERGROUND KINGS - UI Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasGo.transform.SetParent(transform, false);
         canvas = canvasGo.GetComponent<Canvas>();
