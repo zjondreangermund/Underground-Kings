@@ -79,6 +79,8 @@ public sealed class UndergroundKingsTestArena : MonoBehaviour
         CreateSpawn(root, "REIGN_Spawn", reignSpawn, Quaternion.Euler(0f, 90f, 0f), new Color(0.1f, 0.55f, 1f));
         CreateSpawn(root, "IRON_JAW_Spawn", ironJawSpawn, Quaternion.Euler(0f, -90f, 0f), new Color(1f, 0.25f, 0.12f));
 
+        CreateWarehouseDressing(root, wallMat, boundaryMat);
+
         if (createLighting)
         {
             var lightObject = new GameObject("Combat Key Light");
@@ -101,6 +103,87 @@ public sealed class UndergroundKingsTestArena : MonoBehaviour
         }
 
         root.gameObject.isStatic = true;
+    }
+
+
+    private static void CreateWarehouseDressing(Transform root, Material wallMat, Material accentMat)
+    {
+        Material steel = MakeMaterial("MAT_Industrial_Steel", new Color(.10f,.12f,.14f));
+        Material pipeMat = MakeMaterial("MAT_Old_Pipes", new Color(.20f,.23f,.24f));
+        Material red = MakeMaterial("MAT_Graffiti_Red", new Color(.85f,.08f,.06f));
+        Material white = MakeMaterial("MAT_Graffiti_White", new Color(.88f,.86f,.78f));
+        Material blue = MakeMaterial("MAT_Graffiti_Blue", new Color(.08f,.35f,.75f));
+        float roofY = 6.2f;
+        CreateCube(root,"Roof Beam Front",new Vector3(0,roofY,-floorLength*.5f),new Vector3(floorWidth+3,.22f,.28f),steel);
+        CreateCube(root,"Roof Beam Back",new Vector3(0,roofY,floorLength*.5f),new Vector3(floorWidth+3,.22f,.28f),steel);
+        CreateCube(root,"Roof Beam Left",new Vector3(-floorWidth*.5f,roofY,0),new Vector3(.28f,.22f,floorLength+2),steel);
+        CreateCube(root,"Roof Beam Right",new Vector3(floorWidth*.5f,roofY,0),new Vector3(.28f,.22f,floorLength+2),steel);
+        for(int i=-2;i<=2;i++)
+        {
+            float z=i*3.6f;
+            CreateCube(root,"Overhead Truss "+i,new Vector3(0,roofY-.45f,z),new Vector3(floorWidth+2,.16f,.18f),steel);
+            CreateCylinder(root,"Exposed Pipe "+i,new Vector3(0,roofY-1.05f,z+.6f),new Vector3(.10f,floorWidth+1,.10f),pipeMat,Quaternion.Euler(0,0,90));
+        }
+        CreateWallSign(root,"UNDERGROUND KINGS",new Vector3(0,3.1f,floorLength*.5f+1.025f),0,1.7f,white);
+        CreateWallSign(root,"NO RULES",new Vector3(-floorWidth*.5f-1.025f,2.5f,1.5f),90,1.1f,red);
+        CreateWallSign(root,"FIGHT NIGHT",new Vector3(floorWidth*.5f+1.025f,2.5f,-2),-90,1.0f,blue);
+        CreateGraffiti(root,"Graffiti A",new Vector3(-floorWidth*.5f-.02f,2,-5.2f),90,red,white);
+        CreateGraffiti(root,"Graffiti B",new Vector3(floorWidth*.5f+.02f,1.8f,5.4f),-90,blue,white);
+        CreateGraffiti(root,"Graffiti C",new Vector3(-4.8f,2.15f,floorLength*.5f+.02f),0,red,blue);
+        for(int side=-1;side<=1;side+=2)
+        {
+            float x=side*(floorWidth*.5f-.25f);
+            for(int j=-2;j<=2;j++)
+            {
+                float z=j*2.4f;
+                CreateCube(root,"Crowd Barrier Rail",new Vector3(x,1,z),new Vector3(.12f,.12f,2.1f),steel);
+                CreateCube(root,"Crowd Barrier Lower Rail",new Vector3(x,.48f,z),new Vector3(.10f,.10f,2.1f),steel);
+                CreateCube(root,"Crowd Barrier Post",new Vector3(x,.75f,z-1.05f),new Vector3(.14f,1.5f,.14f),accentMat);
+            }
+        }
+        for(int i=-1;i<=1;i++)
+        {
+            var fixture=new GameObject("Industrial Pendant "+i);
+            fixture.transform.SetParent(root,false);
+            fixture.transform.localPosition=new Vector3(i*4.5f,roofY-.7f,0);
+            CreateCube(fixture.transform,"Lamp Housing",Vector3.zero,new Vector3(1.1f,.18f,.45f),steel);
+            var light=fixture.AddComponent<Light>();
+            light.type=LightType.Point; light.color=new Color(1f,.58f,.30f);
+            light.intensity=8f; light.range=8f;
+        }
+    }
+
+    private static void CreateGraffiti(Transform root,string name,Vector3 position,float yaw,Material primary,Material secondary)
+    {
+        var panel=new GameObject(name);
+        panel.transform.SetParent(root,false);
+        panel.transform.position=position;
+        panel.transform.rotation=Quaternion.Euler(0,yaw,0);
+        CreateWallSign(panel.transform,"KINGS",Vector3.zero,0,1.45f,primary);
+        CreateWallSign(panel.transform,"OWN THE NIGHT",new Vector3(0,-.65f,-.01f),0,.28f,secondary);
+        CreateCube(panel.transform,"Paint Slash 1",new Vector3(-1,.15f,-.015f),new Vector3(.12f,1.5f,.035f),secondary);
+        CreateCube(panel.transform,"Paint Slash 2",new Vector3(1,.15f,-.015f),new Vector3(.12f,1.5f,.035f),primary);
+    }
+
+    private static void CreateWallSign(Transform parent,string label,Vector3 position,float yaw,float size,Material material)
+    {
+        var go=new GameObject(label.Replace(" ","_"));
+        go.transform.SetParent(parent,false);
+        go.transform.localPosition=position;
+        go.transform.localRotation=Quaternion.Euler(0,yaw,0);
+        var text=go.AddComponent<TextMesh>();
+        text.text=label; text.anchor=TextAnchor.MiddleCenter; text.alignment=TextAlignment.Center;
+        text.characterSize=size*.12f; text.fontSize=96; text.fontStyle=FontStyle.Bold;
+        text.color=material.HasProperty("_BaseColor")?material.GetColor("_BaseColor"):Color.white;
+        go.transform.localScale=Vector3.one*size;
+    }
+
+    private static void CreateCylinder(Transform parent,string name,Vector3 position,Vector3 scale,Material material,Quaternion rotation)
+    {
+        var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        go.name=name; go.transform.SetParent(parent,false);
+        go.transform.localPosition=position; go.transform.localRotation=rotation; go.transform.localScale=scale;
+        go.GetComponent<Renderer>().sharedMaterial=material;
     }
 
     private static void CreateSpawn(Transform parent, string name, Vector3 position, Quaternion rotation, Color color)
