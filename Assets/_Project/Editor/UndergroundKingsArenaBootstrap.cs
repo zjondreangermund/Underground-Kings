@@ -33,6 +33,9 @@ internal static class UndergroundKingsArenaBootstrap
             arenaBuilder.BuildArena();
             if (builderObject.GetComponent<UndergroundKingsUI>() == null)
                 builderObject.AddComponent<UndergroundKingsUI>();
+            var lighting = builderObject.GetComponent<UndergroundKingsArenaLighting>();
+            if (lighting == null) lighting = builderObject.AddComponent<UndergroundKingsArenaLighting>();
+            lighting.BuildLighting();
             GameObject cameraObject = GameObject.Find("Arena Camera");
             if (cameraObject != null && cameraObject.GetComponent<UndergroundKingsCombatCamera>() == null)
                 cameraObject.AddComponent<UndergroundKingsCombatCamera>();
@@ -57,6 +60,7 @@ internal static class UndergroundKingsArenaBootstrap
         var builder = arena.AddComponent<UndergroundKingsTestArena>();
         builder.BuildArena();
         arena.AddComponent<UndergroundKingsUI>();
+        arena.AddComponent<UndergroundKingsArenaLighting>().BuildLighting();
 
         var cameraObject = new GameObject("Arena Camera");
         cameraObject.tag = "MainCamera";
