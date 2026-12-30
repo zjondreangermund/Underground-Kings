@@ -130,6 +130,10 @@ internal static class UndergroundKingsFighterPrefabSetup
             return;
         }
 
+        // Set an absolute scale so running this command repeatedly never compounds the size.
+        stage.transform.localScale = Vector3.one * 4f;
+        Physics.SyncTransforms();
+
         Renderer[] renderers = stage.GetComponentsInChildren<Renderer>(true);
         if (renderers.Length == 0)
         {
@@ -149,7 +153,7 @@ internal static class UndergroundKingsFighterPrefabSetup
 
         Bounds floorBounds = floorRenderer != null ? floorRenderer.bounds : bounds;
         float floorY = floorRenderer != null ? floorBounds.max.y : bounds.min.y + 0.15f;
-        Vector3 floorPosition = new Vector3(floorBounds.center.x, floorY + 0.04f, floorBounds.center.z);
+        Vector3 floorPosition = new Vector3(floorBounds.center.x - floorBounds.size.x * 0.22f, floorY + 0.04f, floorBounds.center.z);
 
         GameObject old = SceneManager.GetActiveScene().GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
@@ -167,7 +171,7 @@ internal static class UndergroundKingsFighterPrefabSetup
         Selection.activeGameObject = fighter;
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
-        Debug.Log("UNDERGROUND KINGS: IRON JAW placed on the Meshy stage fighting deck at " + floorPosition + ". Stage bounds: " + bounds.size + ".");
+        Debug.Log("UNDERGROUND KINGS: Meshy stage scaled to 4x; IRON JAW placed on the left side of the fighting deck at " + floorPosition + ". Stage bounds: " + bounds.size + ".");
     }
 
     private static string FindModel(string folder, string token)
