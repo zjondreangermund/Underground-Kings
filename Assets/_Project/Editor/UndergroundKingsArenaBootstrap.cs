@@ -1,0 +1,71 @@
+#if UNITY_EDITOR
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// First-open project bootstrap. Creates the first test arena scene locally
+/// when the project is pulled, without requiring the user to build it by hand.
+/// Existing scenes are never overwritten.
+/// </summary>
+[InitializeOnLoad]
+internal static class UndergroundKingsArenaBootstrap
+{
+    private const string ScenePath = "Assets/_Project/Scenes/Underground_Kings_Test_Arena.unity";
+
+    static UndergroundKingsArenaBootstrap()
+    {
+        EditorApplication.delayCall += CreateSceneIfMissing;
+    }
+
+    [MenuItem("Underground Kings/Create or Open Test Arena")]
+    private static void CreateOrOpen()
+    {
+        if (File.Exists(ScenePath))
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            return;
+        }
+        CreateSceneIfMissing();
+    }
+
+    private static void CreateSceneIfMissing()
+    {
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+        if (File.Exists(ScenePath)) return;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        var arena = new GameObject("TestArenaBuilder");
+        var builder = arena.AddComponent<UndergroundKingsTestArena>();
+        builder.BuildArena();
+
+        var cameraObject = new GameObject("Arena Camera");
+        cameraObject.tag = "MainCamera";
+        cameraObject.transform.position = new Vector3(0f, 8.5f, -13f);
+        cameraObject.transform.rotation = Quaternion.Euler(24f, 0f, 0f);
+        var camera = cameraObject.AddComponent<Camera>();
+        camera.fieldOfView = 48f;
+        camera.nearClipPlane = 0.1f;
+        camera.farClipPlane = 150f;
+        cameraObject.AddComponent<AudioListener>();
+
+        scene.name = "Underground_Kings_Test_Arena";
+        EditorSceneManager.SaveScene(scene, ScenePath);
+
+        var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        bool alreadyListed = scenes.Exists(s => s.path == ScenePath);
+        if (!alreadyListed)
+        {
+            scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        Selection.activeGameObject = arena;
+        Debug.Log("UNDERGROUND KINGS: First test arena created at " + ScenePath);
+    }
+}
+#endif
