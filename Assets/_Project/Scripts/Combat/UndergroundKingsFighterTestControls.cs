@@ -32,6 +32,8 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
     private string currentState;
     private float actionRemaining;
     private bool actionPlaying;
+    private string activeActionState;
+    private float actionSafetyTimeout;
     private bool showHelp = true;
 
     private void Awake()
@@ -50,8 +52,15 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
     private void Update()
     {
         if (animator == null) return;
-        actionRemaining = Mathf.Max(0f, actionRemaining - Time.deltaTime);
-        if (actionPlaying && actionRemaining <= 0f) actionPlaying = false;
+        if (actionPlaying)
+        {
+            actionSafetyTimeout -= Time.deltaTime;
+            var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+            if (stateInfo.IsName(activeActionState) && !stateInfo.loop && stateInfo.normalizedTime >= 0.98f)
+                actionPlaying = false;
+            else if (actionSafetyTimeout <= 0f)
+                actionPlaying = false;
+        }
 
         if (Input.GetKeyDown(KeyCode.Tab)) showHelp = !showHelp;
         if (Input.GetKeyDown(KeyCode.R))
@@ -61,7 +70,7 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
         }
 
         // Block is held, not a one-shot animation.
-        if (!actionPlaying && Input.GetKey(KeyCode.B))
+        if (!actionPlaying && Input.GetKey(KeyCode.B) && !string.IsNullOrWhiteSpace(blockState))
         {
             if (currentState != blockState) Play(blockState, true);
             return;
@@ -96,9 +105,19 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
 
     private void Attack(string state)
     {
+        if (string.IsNullOrWhiteSpace(state))
+        {
+            Debug.LogWarning("UNDERGROUND KINGS: This move has no imported animation mapped yet.", this);
+            return;
+        }
+        if (!animator.HasState(0, Animator.StringToHash(state)))
+        {
+            Debug.LogWarning("UNDERGROUND KINGS: Animator state not found: " + state, this);
+            return;
+        }
+        activeActionState = state;
         float clipLength = FindClipLength(state);
-        if (clipLength <= 0f) clipLength = 0.65f;
-        actionRemaining = clipLength * 0.92f;
+        actionSafetyTimeout = clipLength > 0f ? clipLength + 1.25f : 3.5f;
         actionPlaying = true;
         Play(state, true);
     }
@@ -106,11 +125,15 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
     private float FindClipLength(string state)
     {
         if (animator.runtimeAnimatorController == null) return 0f;
+        // Controller states are named by move category; find the currently mapped
+        // clip after the crossfade has started rather than assuming state == clip name.
+        var clips = animator.runtimeAnimatorController.animationClips;
+        if (clips == null || clips.Length == 0) return 0f;
         string normalized = Normalize(state);
-        foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+        foreach (AnimationClip clip in clips)
         {
             string clipName = Normalize(clip.name);
-            if (clipName == normalized || clipName.Contains(normalized) || normalized.Contains(clipName))
+            if (clipName.Contains(normalized) || normalized.Contains(clipName))
                 return clip.length;
         }
         return 0f;
