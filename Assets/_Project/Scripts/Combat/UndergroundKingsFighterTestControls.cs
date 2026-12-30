@@ -1,18 +1,20 @@
 using UnityEngine;
 
 /// <summary>
-/// Local keyboard test driver for the imported fighter. Uses the states already
-/// present in the fighter's Animator Controller, so no new controller is required.
+/// Local animation test driver. Uses the imported clips through the assigned
+/// Animator Controller and lets each attack finish instead of cutting it off
+/// with guessed fixed durations.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 2.6f;
+    public float runSpeed = 4.2f;
     public float turnSpeed = 540f;
-    public bool useRootMotionForAttacks = false;
+    public float crossFade = 0.12f;
 
-    [Header("Animation state names (must exist in the assigned Animator Controller)")]
+    [Header("Animator states (must match the controller state names)")]
     public string idleState = "Combat_Idle_Turn_Left";
     public string walkState = "Walking";
     public string runState = "Running";
@@ -27,66 +29,101 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
     public string dodgeState = "Stand_Dodge_1";
 
     private Animator animator;
-    private string currentState = "";
-    private float actionLock;
-    private Vector3 moveInput;
+    private string currentState;
+    private float actionRemaining;
+    private bool actionPlaying;
     private bool showHelp = true;
 
     private void Awake()
     {
         animator = GetComponentInChildren<Animator>();
-        if (animator != null)
+        if (animator == null)
         {
-            animator.applyRootMotion = useRootMotionForAttacks;
-            Play(idleState, true);
+            Debug.LogError("UNDERGROUND KINGS: No Animator found under " + name, this);
+            enabled = false;
+            return;
         }
+        animator.applyRootMotion = false;
+        Play(idleState, true);
     }
 
     private void Update()
     {
         if (animator == null) return;
+        actionRemaining = Mathf.Max(0f, actionRemaining - Time.deltaTime);
+        if (actionPlaying && actionRemaining <= 0f) actionPlaying = false;
 
-        moveInput = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
-        bool moving = moveInput.sqrMagnitude > 0.01f;
-
-        if (moving)
-        {
-            moveInput.Normalize();
-            transform.position += moveInput * moveSpeed * Time.deltaTime;
-            Quaternion face = Quaternion.LookRotation(moveInput, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, face, turnSpeed * Time.deltaTime);
-            if (actionLock <= 0f)
-                Play(Input.GetKey(KeyCode.LeftShift) ? runState : walkState);
-        }
-        else if (actionLock <= 0f && (currentState == walkState || currentState == runState))
-        {
-            Play(idleState);
-        }
-
-        actionLock = Mathf.Max(0f, actionLock - Time.deltaTime);
         if (Input.GetKeyDown(KeyCode.Tab)) showHelp = !showHelp;
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            actionPlaying = false;
+            Play(idleState, true);
+        }
 
-        if (Input.GetKeyDown(KeyCode.J)) Action(jabState, 0.48f);
-        if (Input.GetKeyDown(KeyCode.K)) Action(hookState, 0.55f);
-        if (Input.GetKeyDown(KeyCode.L)) Action(uppercutState, 0.65f);
-        if (Input.GetKeyDown(KeyCode.I)) Action(comboState, 1.0f);
-        if (Input.GetKeyDown(KeyCode.U)) Action(elbowState, 0.65f);
-        if (Input.GetKeyDown(KeyCode.O)) Action(kickState, 0.75f);
-        if (Input.GetKeyDown(KeyCode.B)) Action(blockState, 0.45f);
-        if (Input.GetKeyDown(KeyCode.H)) Action(hitState, 0.55f);
-        if (Input.GetKeyDown(KeyCode.Space)) Action(dodgeState, 0.55f);
-        if (Input.GetKeyDown(KeyCode.R)) { actionLock = 0f; Play(idleState, true); }
+        // Block is held, not a one-shot animation.
+        if (!actionPlaying && Input.GetKey(KeyCode.B))
+        {
+            if (currentState != blockState) Play(blockState, true);
+            return;
+        }
+
+        if (!actionPlaying)
+        {
+            Vector3 input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
+            if (input.sqrMagnitude > 0.01f)
+            {
+                input.Normalize();
+                transform.position += input * (Input.GetKey(KeyCode.LeftShift) ? runSpeed : moveSpeed) * Time.deltaTime;
+                Quaternion facing = Quaternion.LookRotation(input, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, turnSpeed * Time.deltaTime);
+                Play(Input.GetKey(KeyCode.LeftShift) ? runState : walkState);
+            }
+            else if (currentState == walkState || currentState == runState || currentState == blockState)
+            {
+                Play(idleState);
+            }
+        }
+
+        if (Input.GetKeyDown(KeyCode.J)) Attack(jabState);
+        else if (Input.GetKeyDown(KeyCode.K)) Attack(hookState);
+        else if (Input.GetKeyDown(KeyCode.L)) Attack(uppercutState);
+        else if (Input.GetKeyDown(KeyCode.I)) Attack(comboState);
+        else if (Input.GetKeyDown(KeyCode.U)) Attack(elbowState);
+        else if (Input.GetKeyDown(KeyCode.O)) Attack(kickState);
+        else if (Input.GetKeyDown(KeyCode.H)) Attack(hitState);
+        else if (Input.GetKeyDown(KeyCode.Space)) Attack(dodgeState);
     }
 
-    private void Action(string state, float lockTime)
+    private void Attack(string state)
     {
-        actionLock = lockTime;
+        float clipLength = FindClipLength(state);
+        if (clipLength <= 0f) clipLength = 0.65f;
+        actionRemaining = clipLength * 0.92f;
+        actionPlaying = true;
         Play(state, true);
+    }
+
+    private float FindClipLength(string state)
+    {
+        if (animator.runtimeAnimatorController == null) return 0f;
+        string normalized = Normalize(state);
+        foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+        {
+            string clipName = Normalize(clip.name);
+            if (clipName == normalized || clipName.Contains(normalized) || normalized.Contains(clipName))
+                return clip.length;
+        }
+        return 0f;
+    }
+
+    private static string Normalize(string value)
+    {
+        return value.Replace("_", "").Replace(" ", "").ToLowerInvariant();
     }
 
     private void Play(string state, bool restart = false)
     {
-        if (string.IsNullOrWhiteSpace(state) || animator == null) return;
+        if (string.IsNullOrWhiteSpace(state)) return;
         int hash = Animator.StringToHash(state);
         if (!animator.HasState(0, hash))
         {
@@ -94,7 +131,7 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
             return;
         }
         if (!restart && currentState == state) return;
-        animator.CrossFadeInFixedTime(hash, 0.08f, 0, 0f);
+        animator.CrossFadeInFixedTime(hash, crossFade, 0, 0f);
         currentState = state;
     }
 
@@ -102,18 +139,16 @@ public sealed class UndergroundKingsFighterTestControls : MonoBehaviour
     {
         if (!showHelp) return;
         const int width = 300;
-        const int height = 238;
+        const int height = 224;
         GUI.Box(new Rect(16, Screen.height - height - 16, width, height), "UNDERGROUND KINGS  |  FIGHT TEST");
         GUILayout.BeginArea(new Rect(28, Screen.height - height + 12, width - 24, height - 34));
         GUILayout.Label("MOVE     WASD     |     RUN     SHIFT");
         GUILayout.Label("J  Jab                 K  Hook");
         GUILayout.Label("L  Uppercut        I  Punch combo");
         GUILayout.Label("U  Elbow             O  Kick");
-        GUILayout.Label("B  Block              H  Hit reaction");
+        GUILayout.Label("B  Hold block       H  Hit reaction");
         GUILayout.Label("SPACE  Dodge      R  Combat idle");
         GUILayout.Label("TAB  Hide / show controls");
-        GUILayout.Space(6);
-        GUILayout.Label("Animations play from your imported Animator Controller.");
         GUILayout.EndArea();
     }
 }
