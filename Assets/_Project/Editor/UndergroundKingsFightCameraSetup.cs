@@ -40,8 +40,8 @@ public static class UndergroundKingsFightCameraSetup
         combatCamera.height = 2.15f;
         combatCamera.focusOffset = new Vector3(0f, 1.25f, 0f);
         combatCamera.fieldOfView = 48f;
-        combatCamera.allowMouseOrbit = true;
-        combatCamera.allowKeyboardOrbit = true;
+        combatCamera.allowOrbit = true;
+        combatCamera.cameraSideDirection = new Vector3(0.38f, 0f, -1f);
 
         UndergroundKingsFighterTestControls controls = fighter.GetComponent<UndergroundKingsFighterTestControls>();
         if (controls == null) controls = fighter.AddComponent<UndergroundKingsFighterTestControls>();
