@@ -77,6 +77,10 @@ public static class UndergroundKingsAnimationWorkbench
             AssetDatabase.CreateFolder(source, "Controllers");
         }
         string controllerPath = controllerFolder + "/" + fighterName + "_Combat.controller";
+        // Rebuild from the currently imported FBX clips every time. This prevents
+        // stale controller assets from surviving a re-import or clip-selection fix.
+        if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
+            AssetDatabase.DeleteAsset(controllerPath);
         var controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
         var machine = controller.layers[0].stateMachine;
 
