@@ -51,17 +51,39 @@ public static class UndergroundKingsAnimationWorkbench
     private static void Build(string folder, string fighterName)
     {
         string source = Root + "/" + folder;
-        // Imported FBX animation clips are sub-assets of Model files. Search both
-        // AnimationClip and Model GUIDs because Unity versions differ in how the
-        // sub-assets are indexed by FindAssets.
-        var assetPaths = AssetDatabase.FindAssets("t:AnimationClip", new[]{source})
-            .Concat(AssetDatabase.FindAssets("t:Model", new[]{source}))
+        string animationFolder = source + "/Animations";
+
+        // Only scan the dedicated animation FBX folder. Scanning the whole
+        // character folder also picked up clips embedded in the rigged model FBX,
+        // silently selecting the older Mixamo clips instead of the new exports.
+        if (!AssetDatabase.IsValidFolder(animationFolder))
+        {
+            EditorUtility.DisplayDialog("Animation Workbench",
+                "Animation folder not found: " + animationFolder +
+                "\n\nPut the NEW animation FBX files in this folder, then rebuild the controller.", "OK");
+            return;
+        }
+
+        var assetPaths = AssetDatabase.FindAssets("t:AnimationClip", new[]{animationFolder})
+            .Concat(AssetDatabase.FindAssets("t:Model", new[]{animationFolder}))
             .Select(AssetDatabase.GUIDToAssetPath)
-            .Distinct();
-        var clips = assetPaths
-            .SelectMany(assetPath => AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>())
-            .Where(clip => clip != null && !clip.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(clip => clip.name).Select(group => group.First()).ToList();
+            .Distinct()
+            .Where(assetPath => assetPath.StartsWith(animationFolder + "/", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var clipSources = new List<KeyValuePair<AnimationClip,string>>();
+        foreach (string assetPath in assetPaths)
+        {
+            foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>())
+            {
+                if (clip == null || clip.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase)) continue;
+                clipSources.Add(new KeyValuePair<AnimationClip,string>(clip, assetPath));
+            }
+        }
+        var clips = clipSources
+            .GroupBy(pair => pair.Key.name)
+            .Select(group => group.First().Key)
+            .ToList();
 
         if (clips.Count == 0)
         {
@@ -140,8 +162,16 @@ public static class UndergroundKingsAnimationWorkbench
 
         AssetDatabase.SaveAssets();
         Selection.activeObject = controller;
-        string summary = string.Join("\n", found.Select(kv => kv.Key + "  ←  " + kv.Value.name));
-        string available = string.Join("\n", clips.Select(clip => clip.name).Take(40));
+        string summary = string.Join("\n", found.Select(kv =>
+        {
+            var sourcePair = clipSources.First(pair => pair.Key == kv.Value);
+            return kv.Key + "  ←  " + kv.Value.name + "\n    from: " + sourcePair.Value;
+        }));
+        string available = string.Join("\n", clips.Select(clip =>
+        {
+            var sourcePair = clipSources.First(pair => pair.Key == clip);
+            return clip.name + "  [" + sourcePair.Value + "]";
+        }).Take(40));
         EditorUtility.DisplayDialog("Animation Controller Built",
             fighterName + " controller created with " + found.Count + " mapped states.\n\nMAPPED:\n" + summary +
             "\n\nCLIPS FOUND (" + clips.Count + "):\n" + available +
