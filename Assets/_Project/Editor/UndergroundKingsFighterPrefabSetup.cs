@@ -24,7 +24,6 @@ internal static class UndergroundKingsFighterPrefabSetup
         }
 
         GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(riggedPath);
-        AnimatorControllerCheck:
         var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
         if (model == null || controller == null)
         {
@@ -106,6 +105,58 @@ internal static class UndergroundKingsFighterPrefabSetup
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
         Debug.Log("UNDERGROUND KINGS: IRON JAW fighter prefab placed in the test arena.");
+    }
+
+
+    [MenuItem("Underground Kings/Characters/Place IRON JAW On Meshy Warehouse Stage")]
+    private static void PlaceFighterOnMeshyStage()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        if (prefab == null)
+        {
+            EditorUtility.DisplayDialog("IRON JAW", "Create the IRON JAW Fighter Prefab first.", "OK");
+            return;
+        }
+
+        // Use the currently open scene; do not open or regenerate the procedural arena.
+        GameObject stage = SceneManager.GetActiveScene().GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .Select(t => t.gameObject)
+            .FirstOrDefault(go => go.name.IndexOf("Meshy_AI_Warehouse_Fighting_Arena_Stage", StringComparison.OrdinalIgnoreCase) >= 0);
+
+        if (stage == null)
+        {
+            EditorUtility.DisplayDialog("IRON JAW", "I can't find the imported Meshy warehouse stage in the current scene. Keep that stage in the Hierarchy, then run this command again.", "OK");
+            return;
+        }
+
+        Renderer[] renderers = stage.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+        {
+            EditorUtility.DisplayDialog("IRON JAW", "The Meshy stage has no visible renderers, so I can't calculate its floor position.", "OK");
+            return;
+        }
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+
+        GameObject old = SceneManager.GetActiveScene().GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .Select(t => t.gameObject)
+            .FirstOrDefault(go => go.name == "IRON JAW");
+        if (old != null) Undo.DestroyObjectImmediate(old);
+
+        GameObject fighter = PrefabUtility.InstantiatePrefab(prefab, SceneManager.GetActiveScene()) as GameObject;
+        if (fighter == null) fighter = UnityEngine.Object.Instantiate(prefab);
+        fighter.name = "IRON JAW";
+        fighter.transform.position = new Vector3(bounds.center.x, bounds.max.y + 0.08f, bounds.center.z);
+        fighter.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+
+        Undo.RegisterCreatedObjectUndo(fighter, "Place IRON JAW on Meshy warehouse stage");
+        Selection.activeGameObject = fighter;
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+        Debug.Log("UNDERGROUND KINGS: IRON JAW placed on the imported Meshy warehouse stage.");
     }
 
     private static string FindModel(string folder, string token)
