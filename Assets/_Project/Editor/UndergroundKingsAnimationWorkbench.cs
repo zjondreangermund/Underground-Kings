@@ -116,6 +116,12 @@ public static class UndergroundKingsAnimationWorkbench
             Assign(so,"blockState",found.ContainsKey("Block")?"Block":"");
             Assign(so,"hitState",found.ContainsKey("HitReaction")?"HitReaction":"");
             Assign(so,"dodgeState",found.ContainsKey("Dodge")?"Dodge":"");
+            // Give each fighter a distinct movement rhythm even while sharing the
+            // same core move categories. Fine-tune after testing the actual clips.
+            SetFloat(so,"moveSpeed", fighterName=="REIGN" ? 3.0f : 2.35f);
+            SetFloat(so,"runSpeed", fighterName=="REIGN" ? 4.8f : 3.75f);
+            SetFloat(so,"turnSpeed", fighterName=="REIGN" ? 600f : 420f);
+            SetFloat(so,"crossFade", fighterName=="REIGN" ? 0.10f : 0.17f);
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(animator);
             EditorUtility.SetDirty(controls);
@@ -167,6 +173,11 @@ public static class UndergroundKingsAnimationWorkbench
     private static void Assign(SerializedObject so,string field,string value)
     {
         var p=so.FindProperty(field); if(p!=null) p.stringValue=value;
+    }
+
+    private static void SetFloat(SerializedObject so,string field,float value)
+    {
+        var p=so.FindProperty(field); if(p!=null) p.floatValue=value;
     }
 
     private static void EditorSceneManagerSave(GameObject go)
