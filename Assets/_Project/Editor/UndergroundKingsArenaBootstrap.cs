@@ -39,6 +39,13 @@ internal static class UndergroundKingsArenaBootstrap
             GameObject cameraObject = GameObject.Find("Arena Camera");
             if (cameraObject != null && cameraObject.GetComponent<UndergroundKingsCombatCamera>() == null)
                 cameraObject.AddComponent<UndergroundKingsCombatCamera>();
+            GameObject ironJaw = GameObject.Find("IRON JAW");
+            if (ironJaw == null) ironJaw = GameObject.Find("IRON_JAW");
+            if (ironJaw != null && ironJaw.GetComponent<UndergroundKingsFighterTestControls>() == null)
+                ironJaw.AddComponent<UndergroundKingsFighterTestControls>();
+            GameObject reign = GameObject.Find("REIGN");
+            if (reign != null && reign.GetComponent<UndergroundKingsFighterTestControls>() == null)
+                reign.AddComponent<UndergroundKingsFighterTestControls>();
             EditorSceneManager.MarkSceneDirty(existing);
             EditorSceneManager.SaveScene(existing);
             Selection.activeGameObject = builderObject;
