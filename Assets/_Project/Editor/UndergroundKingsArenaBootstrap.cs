@@ -30,6 +30,9 @@ internal static class UndergroundKingsArenaBootstrap
             if (builderObject == null) builderObject = new GameObject("TestArenaBuilder");
             if (builderObject.GetComponent<UndergroundKingsUI>() == null)
                 builderObject.AddComponent<UndergroundKingsUI>();
+            GameObject cameraObject = GameObject.Find("Arena Camera");
+            if (cameraObject != null && cameraObject.GetComponent<UndergroundKingsCombatCamera>() == null)
+                cameraObject.AddComponent<UndergroundKingsCombatCamera>();
             EditorSceneManager.MarkSceneDirty(existing);
             EditorSceneManager.SaveScene(existing);
             Selection.activeGameObject = builderObject;
@@ -60,6 +63,7 @@ internal static class UndergroundKingsArenaBootstrap
         camera.fieldOfView = 48f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 150f;
+        cameraObject.AddComponent<UndergroundKingsCombatCamera>();
 
         scene.name = "Underground_Kings_Test_Arena";
         EditorSceneManager.SaveScene(scene, ScenePath);
