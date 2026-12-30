@@ -140,6 +140,17 @@ internal static class UndergroundKingsFighterPrefabSetup
         Bounds bounds = renderers[0].bounds;
         for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
 
+        // Prefer the broad, thin renderer that represents the fighting deck.
+        // The full-stage bounds include the overhead truss, which must never be used as the floor height.
+        Renderer floorRenderer = renderers
+            .Where(r => r.enabled && r.bounds.size.x > 2f && r.bounds.size.z > 2f && r.bounds.size.y < 1.5f)
+            .OrderByDescending(r => r.bounds.size.x * r.bounds.size.z)
+            .FirstOrDefault();
+
+        Bounds floorBounds = floorRenderer != null ? floorRenderer.bounds : bounds;
+        float floorY = floorRenderer != null ? floorBounds.max.y : bounds.min.y + 0.15f;
+        Vector3 floorPosition = new Vector3(floorBounds.center.x, floorY + 0.04f, floorBounds.center.z);
+
         GameObject old = SceneManager.GetActiveScene().GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
             .Select(t => t.gameObject)
@@ -149,14 +160,14 @@ internal static class UndergroundKingsFighterPrefabSetup
         GameObject fighter = PrefabUtility.InstantiatePrefab(prefab, SceneManager.GetActiveScene()) as GameObject;
         if (fighter == null) fighter = UnityEngine.Object.Instantiate(prefab);
         fighter.name = "IRON JAW";
-        fighter.transform.position = new Vector3(bounds.center.x, bounds.max.y + 0.08f, bounds.center.z);
+        fighter.transform.position = floorPosition;
         fighter.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
         Undo.RegisterCreatedObjectUndo(fighter, "Place IRON JAW on Meshy warehouse stage");
         Selection.activeGameObject = fighter;
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
-        Debug.Log("UNDERGROUND KINGS: IRON JAW placed on the imported Meshy warehouse stage.");
+        Debug.Log("UNDERGROUND KINGS: IRON JAW placed on the Meshy stage fighting deck at " + floorPosition + ". Stage bounds: " + bounds.size + ".");
     }
 
     private static string FindModel(string folder, string token)
