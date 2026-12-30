@@ -51,11 +51,17 @@ public static class UndergroundKingsAnimationWorkbench
     private static void Build(string folder, string fighterName)
     {
         string source = Root + "/" + folder;
-        var clips = AssetDatabase.FindAssets("t:AnimationClip", new[]{source})
+        // Imported FBX animation clips are sub-assets of Model files. Search both
+        // AnimationClip and Model GUIDs because Unity versions differ in how the
+        // sub-assets are indexed by FindAssets.
+        var assetPaths = AssetDatabase.FindAssets("t:AnimationClip", new[]{source})
+            .Concat(AssetDatabase.FindAssets("t:Model", new[]{source}))
             .Select(AssetDatabase.GUIDToAssetPath)
-            .SelectMany(path => AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>())
-            .Where(c => c != null && !c.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(c => c.name).Select(g => g.First()).ToList();
+            .Distinct();
+        var clips = assetPaths
+            .SelectMany(assetPath => AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>())
+            .Where(clip => clip != null && !clip.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(clip => clip.name).Select(group => group.First()).ToList();
 
         if (clips.Count == 0)
         {
@@ -131,11 +137,14 @@ public static class UndergroundKingsAnimationWorkbench
         AssetDatabase.SaveAssets();
         Selection.activeObject = controller;
         string summary = string.Join("\n", found.Select(kv => kv.Key + "  ←  " + kv.Value.name));
+        string available = string.Join("\n", clips.Select(clip => clip.name).Take(40));
         EditorUtility.DisplayDialog("Animation Controller Built",
-            fighterName + " controller created with " + found.Count + " mapped states.\n\n" + summary +
+            fighterName + " controller created with " + found.Count + " mapped states.\n\nMAPPED:\n" + summary +
+            "\n\nCLIPS FOUND (" + clips.Count + "):\n" + available +
             (fighter == null ? "\n\nNo matching fighter object was found in the open scene; assign the controller manually." : ""),
             "Great");
-        Debug.Log("UNDERGROUND KINGS: " + fighterName + " combat controller built.\n" + summary);
+        Debug.Log("UNDERGROUND KINGS: " + fighterName + " combat controller built. Found " + clips.Count +
+            " clips; mapped " + found.Count + " states.\nMAPPED:\n" + summary + "\nALL CLIPS:\n" + available);
     }
 
     private static AnimationClip FindBest(List<AnimationClip> clips, string[] terms)
