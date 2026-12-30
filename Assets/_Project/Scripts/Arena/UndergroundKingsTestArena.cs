@@ -173,9 +173,9 @@ public sealed class UndergroundKingsTestArena : MonoBehaviour
         go.transform.localRotation=Quaternion.Euler(0,yaw,0);
         var text=go.AddComponent<TextMesh>();
         text.text=label; text.anchor=TextAnchor.MiddleCenter; text.alignment=TextAlignment.Center;
-        text.characterSize=size*.12f; text.fontSize=96; text.fontStyle=FontStyle.Bold;
+        text.characterSize=0.06f; text.fontSize=48; text.fontStyle=FontStyle.Bold;
         text.color=material.HasProperty("_BaseColor")?material.GetColor("_BaseColor"):Color.white;
-        go.transform.localScale=Vector3.one*size;
+        go.transform.localScale=Vector3.one;
     }
 
     private static void CreateCylinder(Transform parent,string name,Vector3 position,Vector3 scale,Material material,Quaternion rotation)
