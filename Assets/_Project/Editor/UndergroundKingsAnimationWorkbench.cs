@@ -83,7 +83,6 @@ public static class UndergroundKingsAnimationWorkbench
             state.motion = clip;
             state.speed = slot.speed;
             state.writeDefaultValues = true;
-            if (slot.loop) SetLoop(clip);
             found[slot.state] = clip;
         }
 
@@ -154,13 +153,6 @@ public static class UndergroundKingsAnimationWorkbench
     private static string Normalize(string s)
     {
         return new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
-    }
-
-    private static void SetLoop(AnimationClip clip)
-    {
-        var settings=AnimationUtility.GetAnimationClipSettings(clip);
-        settings.loopTime=true;
-        AnimationUtility.SetAnimationClipSettings(clip,settings);
     }
 
     private static GameObject FindFighter(string name)
